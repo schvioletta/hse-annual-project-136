@@ -28,8 +28,7 @@ def raw():
 def test_lags_use_only_past(raw):
     feat = build_features(raw).dropna()
     assert (feat[TARGET] - feat["price_lag_24"] == 24).all()
-    # окно 24 ч заканчивается за 24 ч до прогнозируемого часа
-    assert (feat[TARGET] - feat["price_roll_mean_24"] == 24 + 11.5).all()
+    assert (feat[TARGET] - feat["price_lag_168"] == 168).all()
 
 
 def test_short_lag_rejected(raw):

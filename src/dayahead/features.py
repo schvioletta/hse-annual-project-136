@@ -23,14 +23,8 @@ FORECASTS = [
 # праздников нет по решению куратора (19.11), для анализа есть holiday_flag
 CALENDAR = ["hour", "dow", "is_weekend", "season"]
 DERIVED = ["residual_load"]
-PRICE_LAGS = [
-    "price_lag_24",
-    "price_lag_48",
-    "price_lag_168",
-    "price_roll_mean_24",
-    "price_roll_std_24",
-    "price_roll_mean_168",
-]
+# лаги по решению куратора (20.11): сутки и неделя; другие только при сильной корреляции
+PRICE_LAGS = ["price_lag_24", "price_lag_168"]
 BASE_FEATURES = FORECASTS + CALENDAR + DERIVED + PRICE_LAGS
 
 
@@ -65,11 +59,6 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
         - out["nuclear_forecast_mwh"]
     )
 
-    price = out[TARGET]
-    for h in (24, 48, 168):
-        out[f"price_lag_{h}"] = lag(price, h)
-    known = lag(price, MIN_LAG)
-    out["price_roll_mean_24"] = known.rolling(24).mean()
-    out["price_roll_std_24"] = known.rolling(24).std()
-    out["price_roll_mean_168"] = known.rolling(168).mean()
+    for h in (24, 168):
+        out[f"price_lag_{h}"] = lag(out[TARGET], h)
     return out
