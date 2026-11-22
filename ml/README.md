@@ -35,7 +35,30 @@ evaluate(s.y_val, model.predict(s.X_val))
 Так она видит полгода, ближайшие к test.
 
 Случайный сплит и обычный `KFold` не используем: через лаги цены модель увидит будущее.
-Для кросс-валидации внутри train подходит `TimeSeriesSplit`.
+
+### Скользящая валидация
+
+Альтернатива фиксированному сплиту для подбора гиперпараметров: `time_cv`. Окно train
+расширяется, validation каждого фолда идёт сразу после своего train. Test туда не попадает:
+на данных с июля 2025 функция падает.
+
+```python
+from sklearn.model_selection import GridSearchCV
+from dayahead.split import load_splits, time_cv
+
+s = load_splits()
+search = GridSearchCV(
+    pipe,
+    {"model__n_neighbors": [5, 15, 50]},
+    cv=time_cv(s.X_trainval, n_splits=5),
+    scoring="neg_mean_absolute_error",
+)
+search.fit(s.X_trainval, s.y_trainval)
+```
+
+`pipe` это `Pipeline` с масштабированием внутри: тогда нормализация в каждом фолде
+считается только по его train. В таблицу сравнения моделей идут числа на фиксированном
+validation, чтобы у всех они были сопоставимы.
 
 ## Признаки
 
@@ -75,11 +98,11 @@ s = make_splits(feat)
 
 `evaluate(y_true, y_pred)` возвращает словарь:
 
-- `MAE`, `RMSE` по всем часам;
-- `MAE_le0`: MAE на часах с ценой <= 0;
-- `MAE_gt300`: MAE на часах с ценой > 300 EUR/MWh.
+- `MAE`: **ключевая метрика** (согласована с куратором 19.11), по ней выбираем модели и настройки;
+- `RMSE`: вспомогательная;
+- `MAE_le0`, `MAE_gt300`: диагностика, MAE на часах с ценой <= 0 и > 300 EUR/MWh.
 
-MAPE не считаем: цена бывает нулевой и отрицательной. Ключевая метрика согласуется с куратором.
+MAPE не считаем: цена бывает нулевой и отрицательной.
 
 ## Бейзлайн
 
