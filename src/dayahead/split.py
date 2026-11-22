@@ -7,7 +7,9 @@ train: 2024, validation: январь-июнь 2025, test: июль-декабр
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
+from sklearn.model_selection import TimeSeriesSplit
 
 from dayahead.data import DEFAULT_RAW
 from dayahead.data import TZ
@@ -66,3 +68,16 @@ def make_splits(feat: pd.DataFrame) -> Splits:
 
 def load_splits(path: str | Path = DEFAULT_RAW) -> Splits:
     return make_splits(load_features(path))
+
+
+def time_cv(X: pd.DataFrame, n_splits: int = 5) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Скользящая валидация для cv= в GridSearchCV и cross_val_score.
+
+    Окно train расширяется, validation каждого фолда идёт сразу после своего train.
+    X это s.X_train или s.X_trainval; с данными из test функция падает.
+    """
+    if not X.index.is_monotonic_increasing:
+        raise ValueError("строки должны идти по времени")
+    if X.index.max() >= TEST_START:
+        raise ValueError("в кросс-валидацию попал test")
+    return list(TimeSeriesSplit(n_splits=n_splits).split(X))

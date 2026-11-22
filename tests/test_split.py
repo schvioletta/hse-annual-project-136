@@ -13,6 +13,7 @@ from dayahead.metrics import evaluate
 from dayahead.split import TEST_START
 from dayahead.split import VAL_START
 from dayahead.split import make_splits
+from dayahead.split import time_cv
 
 
 @pytest.fixture
@@ -53,6 +54,26 @@ def test_trainval_is_train_plus_validation(raw):
     assert s.X_trainval.index.equals(s.y_trainval.index)
     assert s.X_trainval.index.is_monotonic_increasing
     assert s.X_trainval.index.max() < TEST_START
+
+
+def test_time_cv_expanding_and_ordered(raw):
+    s = make_splits(build_features(raw))
+    folds = time_cv(s.X_trainval, n_splits=4)
+    assert len(folds) == 4
+    prev = 0
+    for tr, va in folds:
+        assert tr[0] == 0 and len(tr) > prev  # окно расширяется от начала
+        assert va[0] == tr[-1] + 1  # validation сразу после train
+        assert s.X_trainval.index[va].max() < TEST_START
+        prev = len(tr)
+
+
+def test_time_cv_rejects_test(raw):
+    s = make_splits(build_features(raw))
+    with pytest.raises(ValueError):
+        time_cv(pd.concat([s.X_trainval, s.X_test]))
+    with pytest.raises(ValueError):
+        time_cv(s.X_train.iloc[::-1])
 
 
 def test_nan_in_validation_is_error(raw):
