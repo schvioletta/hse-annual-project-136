@@ -18,8 +18,10 @@ FORECASTS = [
     "temperature_forecast_c",
     "net_exchange_forecast_mwh",
 ]
+# календарь по времени Будапешта; season: 0 зима, 1 весна, 2 лето, 3 осень
 # месяца нет намеренно: train это один год, месяц запоминает уровень цен 2024
-CALENDAR = ["hour", "dow", "is_weekend", "is_holiday"]
+# праздников нет по решению куратора (19.11), для анализа есть holiday_flag
+CALENDAR = ["hour", "dow", "is_weekend", "season"]
 DERIVED = ["residual_load"]
 PRICE_LAGS = [
     "price_lag_24",
@@ -39,6 +41,12 @@ def lag(series: pd.Series, hours: int) -> pd.Series:
     return series.shift(hours)
 
 
+def holiday_flag(idx: pd.DatetimeIndex) -> pd.Series:
+    """Праздники Венгрии по локальной дате. Только для анализа, в признаки не входит."""
+    hu = holidays.country_holidays("HU", years=sorted(set(idx.year)))
+    return pd.Series(pd.Index(idx.date).isin(list(hu)).astype(int), index=idx, name="is_holiday")
+
+
 def build_features(df: pd.DataFrame) -> pd.DataFrame:
     """Таблица с целью и базовыми признаками. На вход результат load_raw."""
     out = df.copy()
@@ -47,8 +55,7 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     out["hour"] = idx.hour
     out["dow"] = idx.dayofweek
     out["is_weekend"] = (idx.dayofweek >= 5).astype(int)
-    hu = holidays.country_holidays("HU", years=sorted(set(idx.year)))
-    out["is_holiday"] = pd.Index(idx.date).isin(list(hu)).astype(int)
+    out["season"] = idx.month % 12 // 3
 
     # спрос, который закрывает дорогая манёвренная генерация и импорт
     out["residual_load"] = (

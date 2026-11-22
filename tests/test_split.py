@@ -7,6 +7,7 @@ from dayahead.features import BASE_FEATURES
 from dayahead.features import FORECASTS
 from dayahead.features import TARGET
 from dayahead.features import build_features
+from dayahead.features import holiday_flag
 from dayahead.features import lag
 from dayahead.metrics import evaluate
 from dayahead.split import TEST_START
@@ -61,10 +62,21 @@ def test_nan_in_validation_is_error(raw):
         make_splits(feat)
 
 
-def test_holiday_flag(raw):
-    feat = build_features(raw)
-    assert feat.loc["2024-03-15", "is_holiday"].all()  # национальный праздник Венгрии
-    assert not feat.loc["2024-03-14", "is_holiday"].any()
+def test_holiday_not_in_features(raw):
+    assert "is_holiday" not in build_features(raw).columns
+    flag = holiday_flag(raw.index)
+    assert flag.loc["2024-03-15"].all()  # национальный праздник Венгрии
+    assert not flag.loc["2024-03-14"].any()
+
+
+def test_season_by_local_date(raw):
+    season = build_features(raw)["season"]
+    assert (season.loc["2024-12-01":"2025-02-28"] == 0).all()
+    assert (season.loc["2024-03-01":"2024-05-31"] == 1).all()
+    assert (season.loc["2024-06-01":"2024-08-31"] == 2).all()
+    assert (season.loc["2024-09-01":"2024-11-30"] == 3).all()
+    # 31.12 23:00 UTC это уже 1 января по Будапешту
+    assert season.iloc[0] == 0 and raw.index[0].month == 1
 
 
 def test_evaluate():
