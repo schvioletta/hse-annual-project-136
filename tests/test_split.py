@@ -99,6 +99,14 @@ def test_season_by_local_date(raw):
     assert season.iloc[0] == 0 and raw.index[0].month == 1
 
 
+def test_month_by_local_date(raw):
+    month = build_features(raw)["month"]
+    assert month.between(1, 12).all()
+    assert (month.loc["2024-07-01":"2024-07-31"] == 7).all()
+    # 31.12 23:00 UTC это уже 1 января по Будапешту
+    assert month.iloc[0] == 1 and month.iloc[-1] == 12
+
+
 def test_evaluate():
     m = evaluate([-10, 0, 100, 400], [0, 0, 110, 380])
     assert m["MAE"] == 10

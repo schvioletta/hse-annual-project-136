@@ -19,9 +19,10 @@ FORECASTS = [
     "net_exchange_forecast_mwh",
 ]
 # календарь по времени Будапешта; season: 0 зима, 1 весна, 2 лето, 3 осень
-# месяца нет намеренно: train это один год, месяц запоминает уровень цен 2024
+# month (1-12) добавлен по указанию куратора (03.12); осторожно: train это один год,
+# one-hot месяца запоминает уровень цен 2024
 # праздников нет по решению куратора (19.11), для анализа есть holiday_flag
-CALENDAR = ["hour", "dow", "is_weekend", "season"]
+CALENDAR = ["hour", "dow", "is_weekend", "season", "month"]
 DERIVED = ["residual_load"]
 # лаги по решению куратора (20.11): сутки и неделя; другие только при сильной корреляции
 PRICE_LAGS = ["price_lag_24", "price_lag_168"]
@@ -50,6 +51,7 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     out["dow"] = idx.dayofweek
     out["is_weekend"] = (idx.dayofweek >= 5).astype(int)
     out["season"] = idx.month % 12 // 3
+    out["month"] = idx.month
 
     # спрос, который закрывает дорогая манёвренная генерация и импорт
     out["residual_load"] = (
