@@ -103,6 +103,9 @@ def test_evaluate():
     m = evaluate([-10, 0, 100, 400], [0, 0, 110, 380])
     assert m["MAE"] == 10
     assert m["RMSE"] == pytest.approx(np.sqrt(150))
+    # знаменатель по модулю: 10 + 0 + 100 + 400, отрицательная цена его не уменьшает
+    assert m["WAPE"] == pytest.approx(40 / 510)
     assert m["MAE_le0"] == 5
     assert m["MAE_gt300"] == 20
     assert np.isnan(evaluate([1, 2], [1, 2])["MAE_gt300"])
+    assert np.isnan(evaluate([0, 0], [1, 2])["WAPE"])
