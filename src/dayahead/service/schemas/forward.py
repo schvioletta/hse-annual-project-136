@@ -1,0 +1,115 @@
+"""Формат запроса и ответа POST /forward.
+
+Клиент присылает прогнозные факторы на нужные часы и историю цены.
+Календарь и лаги сервис считает сам.
+"""
+
+from collections.abc import Sequence
+from datetime import UTC
+from datetime import datetime
+from datetime import timedelta
+from typing import Self
+
+from pydantic import AwareDatetime
+from pydantic import BaseModel
+from pydantic import ConfigDict
+from pydantic import Field
+from pydantic import field_validator
+from pydantic import model_validator
+
+HOUR = timedelta(hours=1)
+# сутки по локальному времени: 25 часов в день перевода на зимнее время
+MAX_POINTS = 25
+MAX_HISTORY = 24 * 60
+
+
+def _on_the_hour(ts: datetime) -> datetime:
+    if ts.minute or ts.second or ts.microsecond:
+        raise ValueError("timestamp должен быть ровно на начало часа")
+    return ts
+
+
+def _check_hourly(stamps: Sequence[datetime], name: str) -> None:
+    """Часы идут подряд, без пропусков и повторов. Сравнение в UTC: переживает перевод часов."""
+    utc = [ts.astimezone(UTC) for ts in stamps]
+    for prev, cur in zip(utc, utc[1:], strict=False):
+        if cur - prev != HOUR:
+            raise ValueError(f"{name}: часы должны идти подряд с шагом 1 ч")
+
+
+class ForecastPoint(BaseModel):
+    """Один час, на который нужен прогноз цены. Поля те же, что FORECASTS в dayahead.features."""
+
+    timestamp: AwareDatetime = Field(description="Начало часа, обязательно с часовым поясом")
+    demand_forecast_mwh: float
+    solar_forecast_mwh: float
+    wind_forecast_mwh: float
+    nuclear_forecast_mwh: float
+    temperature_forecast_c: float
+    net_exchange_forecast_mwh: float
+
+    _hour = field_validator("timestamp")(_on_the_hour)
+
+
+class PricePoint(BaseModel):
+    """Известная цена за прошедший час."""
+
+    timestamp: AwareDatetime
+    price_eur_mwh: float
+
+    _hour = field_validator("timestamp")(_on_the_hour)
+
+
+class ForwardRequest(BaseModel):
+    points: list[ForecastPoint] = Field(
+        min_length=1, max_length=MAX_POINTS, description="Часы прогноза, подряд"
+    )
+    price_history: list[PricePoint] = Field(
+        min_length=1,
+        max_length=MAX_HISTORY,
+        description="Цены по часам без пропусков: от (первый час - 168 ч) до (последний - 24 ч)",
+    )
+
+    @model_validator(mode="after")
+    def _hourly(self) -> Self:
+        _check_hourly([p.timestamp for p in self.points], "points")
+        _check_hourly([p.timestamp for p in self.price_history], "price_history")
+        return self
+
+    # пример для Swagger, числа выдуманные
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "points": [
+                    {
+                        "timestamp": "2027-01-15T00:00:00+01:00",
+                        "demand_forecast_mwh": 5100.0,
+                        "solar_forecast_mwh": 0.0,
+                        "wind_forecast_mwh": 210.0,
+                        "nuclear_forecast_mwh": 1900.0,
+                        "temperature_forecast_c": -2.5,
+                        "net_exchange_forecast_mwh": 1500.0,
+                    }
+                ],
+                "price_history": [
+                    {"timestamp": "2027-01-08T00:00:00+01:00", "price_eur_mwh": 95.0},
+                    {"timestamp": "2027-01-08T01:00:00+01:00", "price_eur_mwh": 91.5},
+                ],
+            }
+        }
+    )
+
+
+class PredictionPoint(BaseModel):
+    timestamp: AwareDatetime
+    price_eur_mwh: float
+
+
+class ForwardResponse(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
+    id: int = Field(description="Номер записи в истории прогнозов")
+    model_name: str
+    model_version: str
+    created_at: datetime
+    predictions: list[PredictionPoint]
