@@ -52,6 +52,10 @@ mlartifacts/
 wandb/
 lightning_logs/
 
+# ---- Локальная база сервиса ----
+*.db
+*.sqlite3
+
 # ---- Jupyter ----
 .ipynb_checkpoints/
 *-checkpoint.ipynb
