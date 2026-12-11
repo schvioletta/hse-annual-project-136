@@ -1,0 +1,29 @@
+# в образ идут только pyproject.toml, uv.lock, README.md, alembic.ini, migrations/, src/
+.git
+.github
+.venv
+.env
+.env.*
+!.env.example
+
+# данные приватные, в образ не попадают
+data
+*.csv
+*.parquet
+*.xlsx
+
+eda
+ml
+notebooks
+docs
+tests
+
+**/__pycache__
+*.pyc
+.pytest_cache
+.mypy_cache
+.ruff_cache
+*.db
+*.sqlite3
+models
+mlruns
