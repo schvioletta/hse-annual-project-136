@@ -73,7 +73,7 @@ uv run jupyter lab
 
 ## Сервис (чекпоинт 4)
 
-FastAPI-сервис прогноза цен Day-Ahead: код в `src/dayahead/service`, база через SQLAlchemy и Alembic,
+FastAPI-сервис прогноза цен Day-Ahead: код в `src/service`, база через SQLAlchemy и Alembic,
 авторизация по JWT. Данные проекта приватные: в примерах и тестах только выдуманные числа.
 
 ### Запуск в Docker
@@ -97,7 +97,7 @@ curl http://localhost:8000/health
 uv sync
 cp .env.example .env        # заменить JWT_SECRET; база по умолчанию SQLite в файле dayahead.db
 uv run alembic upgrade head
-uv run uvicorn dayahead.service.main:app --reload
+uv run uvicorn service.main:app --reload
 ```
 
 ### Формат POST /forward
@@ -127,12 +127,27 @@ curl -X POST http://localhost:8000/forward \
 
 ### Таблицы
 
-| Таблица | Колонки |
-|---|---|
-| `users` | `id`, `username` (уникальное), `hashed_password`, `is_active`, `created_at` |
-| `predictions` | `id`, `user_id`, `created_at`, `model_name`, `model_version`, `target_start`, `target_end`, `n_points`, `predictions` (JSON), `duration_ms` |
+Сейчас в базе только `users` (миграция `0001`):
+`id`, `username` (уникальное), `hashed_password`, `is_active`, `created_at`.
 
-Одна строка `predictions` это один вызов `/forward`. Время в базе в UTC.
+Таблицу `predictions` добавляет блок истории (модель в `db/models.py` и миграция `0002`).
+Соглашение по колонкам, под него пишут и `/forward`, и `/history`:
+
+| Колонка | Тип | Примечание |
+|---|---|---|
+| `id` | int, PK | |
+| `user_id` | int, FK `users.id`, индекс | кто запросил |
+| `created_at` | datetime UTC, индекс | фильтр по дате в `/history` |
+| `model_name` | str(64) | |
+| `model_version` | str(32) | |
+| `target_start` | datetime UTC, индекс | первый час прогноза |
+| `target_end` | datetime UTC | последний час прогноза |
+| `n_points` | int | сколько часов |
+| `predictions` | JSON | список `{timestamp, price_eur_mwh}` |
+| `duration_ms` | float | время ответа, для квантилей в `/stats` |
+
+Одна строка это один вызов `/forward`. Входные данные запроса в базу не пишем. Меняем колонки
+только по договорённости обоих блоков.
 
 ### Для команды: где чей блок
 
@@ -141,12 +156,12 @@ curl -X POST http://localhost:8000/forward \
 
 | Блок | Автор | Файлы |
 |---|---|---|
-| Каркас, `/info`, `/health`, Docker, сборка | Михаил Николаев | `main.py`, `config.py`, `api/deps.py`, `api/system.py`, `db/`, `migrations/` |
-| Прогноз: модель из ЧП3, `POST /forward`, запись в базу | Виолетта Щеблыкина | новые `api/forward.py`, `db/predictions.py`; свой класс рядом с `services/predictor.py`, одна строка в `get_predictor` (`api/deps.py`) |
-| История: `GET /history` с фильтрами и пагинацией, `GET /stats`, `DELETE /history` | Владислав Велем | новые `api/history.py`, `schemas/history.py`; запросы в `db/predictions.py` |
+| Каркас, `/info`, `/health`, таблица `users`, Docker, сборка | Михаил Николаев | `main.py`, `config.py`, `api/deps.py`, `api/system.py`, `db/base.py`, `db/session.py`, `migrations/env.py` |
+| Прогноз: модель из ЧП3, `POST /forward`, запись в базу | Виолетта Щеблыкина | новый `api/forward.py`; свой класс рядом с `services/predictor.py`, одна строка в `get_predictor` (`api/deps.py`); запись через функцию из `db/predictions.py` |
+| История: таблица `predictions` и миграция `0002`, `GET /history` с фильтрами и пагинацией, `GET /stats`, `DELETE /history` | Владислав Велем | модель `Prediction` в `db/models.py`, `migrations/versions/`; новые `api/history.py`, `schemas/history.py`, `db/predictions.py` (запись и запросы) |
 | Авторизация: регистрация, вход, JWT | Михаил Писмаров | `services/security.py`, `api/auth.py`, `schemas/auth.py`, `db/users.py`, тело `get_current_user` в `api/deps.py` |
 
-Пути указаны от `src/dayahead/service`. Правила:
+Пути указаны от `src/service`. Правила:
 
 - Слои: маршрут в `api/` разбирает запрос и выбирает код ответа, логика в `services/`, запросы к базе в `db/`,
   форматы в `schemas/`. Новый роутер подключается в `main.py`.
@@ -170,6 +185,16 @@ uv run mypy
 
 Фикстуры в `tests/service/conftest.py`: `client` (без токена), `auth_client` (с пользователем),
 `db_session` (тестовая база SQLite), `user`. Postgres и Docker для тестов не нужны.
+Каждый блок пишет тесты на свои маршруты в своём файле `tests/service/test_<блок>.py`.
+
+Тесты по требованиям ЧП4 (pytest + TestClient):
+
+| Блок | Обязательные тесты |
+|---|---|
+| Каркас | `GET /info`, `GET /health`, миграции совпадают с моделями (готово) |
+| Прогноз | 422 на неверный запрос `/forward`; основной сценарий: прогноз вернулся и записан в базу |
+| Авторизация | 401 без токена и с неверным токеном; регистрация и вход |
+| История | `/history` с фильтрами и пагинацией, `/stats`; `DELETE /history` без токена 401, с токеном удаляет записи |
 
 ---
 *Проект выполняется в рамках учебного курса магистратуры НИУ ВШЭ.*

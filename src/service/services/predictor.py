@@ -10,8 +10,8 @@ from datetime import datetime
 from datetime import timedelta
 from typing import Protocol
 
-from dayahead.service.schemas.forward import ForecastPoint
-from dayahead.service.schemas.forward import PricePoint
+from service.schemas.forward import ForecastPoint
+from service.schemas.forward import PricePoint
 
 
 class InsufficientHistoryError(ValueError):

@@ -3,9 +3,9 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import create_engine
 
-from dayahead.service.config import get_settings
-from dayahead.service.db import models  # noqa: F401  регистрирует таблицы в Base.metadata
-from dayahead.service.db.base import Base
+from service.config import get_settings
+from service.db import models  # noqa: F401  регистрирует таблицы в Base.metadata
+from service.db.base import Base
 
 config = context.config
 if config.config_file_name is not None:

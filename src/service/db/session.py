@@ -5,7 +5,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.orm import sessionmaker
 
-from dayahead.service.config import get_settings
+from service.config import get_settings
 
 
 @lru_cache

@@ -11,13 +11,13 @@ from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
-from dayahead.service.config import Settings
-from dayahead.service.config import get_settings
-from dayahead.service.db import users
-from dayahead.service.db.models import User
-from dayahead.service.db.session import get_session_factory
-from dayahead.service.services.predictor import NaivePredictor
-from dayahead.service.services.predictor import Predictor
+from service.config import Settings
+from service.config import get_settings
+from service.db import users
+from service.db.models import User
+from service.db.session import get_session_factory
+from service.services.predictor import NaivePredictor
+from service.services.predictor import Predictor
 
 # адрес входа для кнопки Authorize в Swagger; сам маршрут в блоке авторизации
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")

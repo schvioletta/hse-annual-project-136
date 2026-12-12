@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from dayahead.service.api.deps import get_db
+from service.api.deps import get_db
 
 
 def test_info(client: TestClient) -> None:

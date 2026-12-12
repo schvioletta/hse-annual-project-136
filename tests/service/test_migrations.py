@@ -7,7 +7,7 @@ from alembic.migration import MigrationContext
 from sqlalchemy import create_engine
 from sqlalchemy import inspect
 
-from dayahead.service.db.base import Base
+from service.db.base import Base
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -22,7 +22,7 @@ def test_migrations_match_models(tmp_path: Path) -> None:
     command.upgrade(cfg, "head")
     engine = create_engine(url)
     with engine.connect() as conn:
-        assert {"users", "predictions"} <= set(inspect(conn).get_table_names())
+        assert "users" in set(inspect(conn).get_table_names())
         diff = compare_metadata(MigrationContext.configure(conn), Base.metadata)
     assert diff == []
 

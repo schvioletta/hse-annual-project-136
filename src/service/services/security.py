@@ -5,7 +5,7 @@
 Секрет и срок жизни токена брать из Settings (config.py), в коде их не писать.
 """
 
-from dayahead.service.config import Settings
+from service.config import Settings
 
 
 def hash_password(password: str) -> str:

@@ -1,8 +1,8 @@
 from fastapi import FastAPI
 
-from dayahead.service import __version__
-from dayahead.service.api import auth
-from dayahead.service.api import system
+from service import __version__
+from service.api import auth
+from service.api import system
 
 
 def create_app() -> FastAPI:

@@ -18,14 +18,14 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.orm import sessionmaker
 
-from dayahead.service.api.deps import get_current_user
-from dayahead.service.api.deps import get_db
-from dayahead.service.config import Settings
-from dayahead.service.config import get_settings
-from dayahead.service.db import users
-from dayahead.service.db.base import Base
-from dayahead.service.db.models import User
-from dayahead.service.main import create_app
+from service.api.deps import get_current_user
+from service.api.deps import get_db
+from service.config import Settings
+from service.config import get_settings
+from service.db import users
+from service.db.base import Base
+from service.db.models import User
+from service.main import create_app
 
 
 @pytest.fixture

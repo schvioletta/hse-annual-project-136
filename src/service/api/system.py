@@ -5,12 +5,12 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from dayahead.features import TARGET
-from dayahead.service import __version__
-from dayahead.service.api.deps import DbSession
-from dayahead.service.api.deps import ModelDep
-from dayahead.service.schemas.forward import MAX_POINTS
-from dayahead.service.schemas.system import HealthResponse
-from dayahead.service.schemas.system import InfoResponse
+from service import __version__
+from service.api.deps import DbSession
+from service.api.deps import ModelDep
+from service.schemas.forward import MAX_POINTS
+from service.schemas.system import HealthResponse
+from service.schemas.system import InfoResponse
 
 router = APIRouter(tags=["system"])
 

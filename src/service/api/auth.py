@@ -13,8 +13,8 @@ user: CurrentUser, и без токена маршрут отвечает 401.
 
 from fastapi import APIRouter
 
-from dayahead.service.api.deps import CurrentUser
-from dayahead.service.schemas.auth import UserRead
+from service.api.deps import CurrentUser
+from service.schemas.auth import UserRead
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 

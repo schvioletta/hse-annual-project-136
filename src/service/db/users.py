@@ -3,7 +3,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from dayahead.service.db.models import User
+from service.db.models import User
 
 
 def get_by_username(db: Session, username: str) -> User | None:
