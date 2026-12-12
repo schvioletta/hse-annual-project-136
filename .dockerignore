@@ -1,29 +1,11 @@
-# в образ идут только pyproject.toml, uv.lock, README.md, alembic.ini, migrations/, src/
+# в образ идут только pyproject.toml, uv.lock, README.md, alembic.ini, migrations/, src/ (см. Dockerfile)
 .git
-.github
 .venv
 .env
 .env.*
-!.env.example
 
-# данные приватные, в образ не попадают
+# данные приватные: не отправляются Docker даже при сборке
 data
 *.csv
 *.parquet
 *.xlsx
-
-eda
-ml
-notebooks
-docs
-tests
-
-**/__pycache__
-*.pyc
-.pytest_cache
-.mypy_cache
-.ruff_cache
-*.db
-*.sqlite3
-models
-mlruns

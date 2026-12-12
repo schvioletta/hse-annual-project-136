@@ -160,7 +160,7 @@ curl -X POST http://localhost:8000/forward \
 | Блок | Автор | Файлы |
 |---|---|---|
 | Каркас, `/info`, `/health`, таблица `users`, Docker, сборка | Михаил Николаев | `main.py`, `config.py`, `api/deps.py`, `api/system.py`, `db/base.py`, `db/session.py`, `migrations/env.py` |
-| Прогноз: модель из ЧП3, `POST /forward`, запись в базу | Виолетта Щеблыкина | новый `api/forward.py`; свой класс рядом с `services/predictor.py`, одна строка в `get_predictor` (`api/deps.py`); запись через функцию из `db/predictions.py` |
+| Прогноз: модель из ЧП3, `POST /forward`, запись в базу | Виолетта Щеблыкина | новый `api/forward.py`; свой класс рядом с `services/predictor.py`, одна строка в `get_predictor` (`api/deps.py`); запись через функцию из `db/predictions.py`; файл модели добавить в `Dockerfile` (`COPY`), иначе его не будет в образе |
 | История: таблица `predictions` и миграция `0002`, `GET /history` с фильтрами и пагинацией, `GET /stats`, `DELETE /history` | Владислав Велем | модель `Prediction` в `db/models.py`, `migrations/versions/`; новые `api/history.py`, `schemas/history.py`, `db/predictions.py` (запись и запросы) |
 | Авторизация: регистрация, вход, JWT | Михаил Писмаров | `services/security.py`, `api/auth.py`, `schemas/auth.py`, `db/users.py`, тело `get_current_user` в `api/deps.py` |
 
@@ -170,9 +170,9 @@ curl -X POST http://localhost:8000/forward \
   форматы в `schemas/`. Новый роутер подключается в `main.py`.
 - Зависимости брать готовые из `api/deps.py`: `DbSession`, `CurrentUser`, `ModelDep`, `SettingsDep`.
   Закрытый маршрут это параметр `user: CurrentUser`, пример в `api/auth.py`.
-- Пока авторизация не готова, `get_current_user` это заглушка: любой токен даёт пользователя `stub`.
+- Пока авторизация не готова, `get_current_user` это временная заглушка: любой токен даёт пользователя `stub`.
   В curl достаточно заголовка `Authorization: Bearer x`; кнопка Authorize в Swagger заработает,
-  когда появится `POST /auth/login`. До сдачи заглушку нужно заменить.
+  когда появится `POST /auth/login`. Заглушку заменяет блок авторизации; в итоговый PR в `main` она в таком виде не идёт.
 - Изменили `db/models.py`: нужна миграция.
   `uv run alembic revision --autogenerate -m "что изменилось"`, файл из `migrations/versions` закоммитить.
 - Секреты только в `.env`. Новую переменную добавить в `config.py` и в `.env.example` (без настоящего значения).

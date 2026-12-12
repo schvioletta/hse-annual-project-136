@@ -46,7 +46,8 @@ def get_current_user(token: Annotated[str, Depends(oauth2_scheme)], db: DbSessio
 
     Без заголовка oauth2_scheme сам отвечает 401.
 
-    ЗАГЛУШКА: токен не проверяется, любой токен даёт пользователя stub.
+    ВРЕМЕННАЯ ЗАГЛУШКА до блока авторизации, в итоговый PR в main в таком виде не идёт:
+    токен не проверяется, любой токен даёт пользователя stub.
     Блок авторизации заменяет тело функции:
       1. username = decode_access_token(token, settings); None -> HTTPException 401
          с заголовком {"WWW-Authenticate": "Bearer"}
