@@ -67,13 +67,12 @@ class ForwardRequest(BaseModel):
     price_history: list[PricePoint] = Field(
         min_length=1,
         max_length=MAX_HISTORY,
-        description="Цены по часам без пропусков: от (первый час - 168 ч) до (последний - 24 ч)",
+        description="Цены прошедших часов; нужны как минимум цены за 24 и 168 ч до каждого часа",
     )
 
     @model_validator(mode="after")
     def _hourly(self) -> Self:
         _check_hourly([p.timestamp for p in self.points], "points")
-        _check_hourly([p.timestamp for p in self.price_history], "price_history")
         return self
 
     # пример для Swagger, числа выдуманные
@@ -93,7 +92,7 @@ class ForwardRequest(BaseModel):
                 ],
                 "price_history": [
                     {"timestamp": "2027-01-08T00:00:00+01:00", "price_eur_mwh": 95.0},
-                    {"timestamp": "2027-01-08T01:00:00+01:00", "price_eur_mwh": 91.5},
+                    {"timestamp": "2027-01-14T00:00:00+01:00", "price_eur_mwh": 91.5},
                 ],
             }
         }

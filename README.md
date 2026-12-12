@@ -115,12 +115,15 @@ curl -X POST http://localhost:8000/forward \
       "nuclear_forecast_mwh": 1900.0, "temperature_forecast_c": -2.5,
       "net_exchange_forecast_mwh": 1500.0
     }],
-    "price_history": [{"timestamp": "2027-01-14T00:00:00+01:00", "price_eur_mwh": 95.0}]
+    "price_history": [
+      {"timestamp": "2027-01-08T00:00:00+01:00", "price_eur_mwh": 95.0},
+      {"timestamp": "2027-01-14T00:00:00+01:00", "price_eur_mwh": 91.5}
+    ]
   }'
 ```
 
 - `points`: от 1 до 25 часов подряд (25 в день перевода часов).
-- `price_history`: цены по часам без пропусков, от «первый час минус 168 ч» до «последний час минус 24 ч».
+- `price_history`: цены прошедших часов, порядок и пропуски не важны; нужны как минимум цены за 24 и 168 ч до каждого часа прогноза (лаги из ЧП3).
 - `timestamp` на начало часа и только с часовым поясом.
 - Ответ: `id`, `model_name`, `model_version`, `created_at`, `predictions` (список `timestamp`, `price_eur_mwh`).
 - Ошибки: 422 при нарушении схемы, 400 если истории не хватает, 401 без токена.
