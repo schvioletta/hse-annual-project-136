@@ -142,15 +142,42 @@ MAE 21.46 на validation и 19.02 на test (EUR/MWh). Код обучения 
 uv run python scripts/train_model.py        # создаёт models/model.joblib и печатает метрики
 ```
 
+### История и статистика
+
+Все три маршрута работают с прогнозами текущего пользователя. Фильтры передаются в строке
+запроса. `date_from` и `date_to` задают даты **создания запроса** в UTC включительно
+(`YYYY-MM-DD`). Можно указать только одну границу. `model_name` и `model_version` задают
+точное имя и версию модели.
+
+- `GET /history` возвращает последние запросы первыми. В `items` у каждого прогноза есть
+  цены по часам, начало и конец прогноза, число часов и время расчёта.
+  `limit` задаёт размер страницы (от 1 до 100, по умолчанию 20), `offset` задаёт число
+  пропущенных записей (по умолчанию 0). `total` показывает, сколько записей подошло под фильтры.
+- `GET /stats` считает запросы (`total`) и часы прогноза (`total_points`) по всей выборке.
+  Для двух прогнозов на 24 и 3 часа получим `total=2` и `total_points=27`. В `duration_ms` возвращаются
+  среднее время расчёта и перцентили p50, p90, p95, p99. Если записей нет, оба счётчика
+  равны нулю, а `duration_ms` равен `null`.
+- `DELETE /history` возвращает число удалённых записей в `deleted`. **Без фильтров удаляется
+  вся история текущего пользователя.** Чтобы проверить выборку, сначала вызовите
+  `GET /history` с теми же фильтрами и посмотрите `total`. Параметры `limit` и `offset`
+  доступны только для `GET /history`.
+
+Без токена сервис отвечает 401, при неверных параметрах или обратном порядке дат — 422.
+
+```bash
+curl -H "Authorization: Bearer <токен>" \
+  "http://localhost:8000/history?model_name=lasso_features&limit=10&offset=0"
+curl -H "Authorization: Bearer <токен>" "http://localhost:8000/stats?model_name=lasso_features"
+curl -H "Authorization: Bearer <токен>" "http://localhost:8000/history?date_to=2026-01-01"
+curl -X DELETE -H "Authorization: Bearer <токен>" "http://localhost:8000/history?date_to=2026-01-01"
+```
+
 ### Таблицы
 
 `users` (миграция `0001`): `id`, `username` (уникальное), `hashed_password`, `is_active`, `created_at`.
 
-`predictions` (миграция `0002`): колонки по соглашению ниже. Модель и запись одного прогноза сделаны блоком
-прогноза, чтобы проверить `/forward`; запросы истории добавляет блок истории.
-
-Таблицу `predictions` добавляет блок истории (модель в `db/models.py` и миграция `0002`).
-Соглашение по колонкам, под него пишут и `/forward`, и `/history`:
+В таблицу `predictions` (миграция `0002`) попадает одна запись на каждый успешный вызов
+`POST /forward`. История и статистика используют эту же таблицу.
 
 | Колонка | Тип | Примечание |
 |---|---|---|
@@ -163,10 +190,9 @@ uv run python scripts/train_model.py        # создаёт models/model.joblib
 | `target_end` | datetime UTC | последний час прогноза |
 | `n_points` | int | сколько часов |
 | `predictions` | JSON | список `{timestamp, price_eur_mwh}` |
-| `duration_ms` | float | время ответа, для квантилей в `/stats` |
+| `duration_ms` | float | время расчёта прогноза без записи в базу, для `/stats` |
 
-Одна строка это один вызов `/forward`. Входные данные запроса в базу не пишем. Меняем колонки
-только по договорённости обоих блоков.
+Входные данные запроса в базу не пишем. Меняем колонки только по договорённости обоих блоков.
 
 ### Для команды: где чей блок
 
@@ -177,7 +203,7 @@ uv run python scripts/train_model.py        # создаёт models/model.joblib
 |---|---|---|
 | Каркас, `/info`, `/health`, таблица `users`, Docker, сборка | Михаил Николаев | `main.py`, `config.py`, `api/deps.py`, `api/system.py`, `db/base.py`, `db/session.py`, `migrations/env.py` |
 | Прогноз: модель из ЧП3, `POST /forward`, запись в базу | Виолетта Щеблыкина | новый `api/forward.py`; свой класс рядом с `services/predictor.py`, одна строка в `get_predictor` (`api/deps.py`); запись через функцию из `db/predictions.py`; файл модели добавить в `Dockerfile` (`COPY`), иначе его не будет в образе |
-| История: таблица `predictions` и миграция `0002`, `GET /history` с фильтрами и пагинацией, `GET /stats`, `DELETE /history` | Владислав Велем | модель `Prediction` в `db/models.py`, `migrations/versions/`; новые `api/history.py`, `schemas/history.py`, `db/predictions.py` (запись и запросы) |
+| История и статистика (`GET /history` с фильтрами и пагинацией, `GET /stats`, `DELETE /history`) | Владислав Велем | `api/history.py`, `schemas/history.py`, `services/history.py`, запросы к таблице `predictions` в `db/predictions.py` |
 | Авторизация: регистрация, вход, JWT | Михаил Писмаров | `services/security.py`, `api/auth.py`, `schemas/auth.py`, `db/users.py`, тело `get_current_user` в `api/deps.py` |
 
 Пути указаны от `src/service`. Правила:

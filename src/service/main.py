@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from service import __version__
 from service.api import auth
 from service.api import forward
+from service.api import history
 from service.api import system
 
 
@@ -15,7 +16,7 @@ def create_app() -> FastAPI:
     app.include_router(system.router)
     app.include_router(auth.router)
     app.include_router(forward.router)
-    # новые роутеры (history) подключать здесь
+    app.include_router(history.router)
     return app
 
 
