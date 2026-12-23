@@ -67,7 +67,10 @@ class ForwardRequest(BaseModel):
     price_history: list[PricePoint] = Field(
         min_length=1,
         max_length=MAX_HISTORY,
-        description="Цены прошедших часов; нужны как минимум цены за 24 и 168 ч до каждого часа",
+        description=(
+            "Цены прошедших часов. Для каждого часа прогноза нужны цены за 24 и 168 ч до него "
+            "и за все часы с 47 по 24 ч до него"
+        ),
     )
 
     @model_validator(mode="after")

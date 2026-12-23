@@ -41,11 +41,13 @@ token*.json
 *.gz
 
 # ---- Модели и эксперименты ----
-models/
+models/*
 *.pt
 *.pth
 *.cbm
 *.joblib
+# модель сервиса (Lasso: только коэффициенты и средние, строк данных нет), по согласованию с куратором
+!models/model.joblib
 *.onnx
 mlruns/
 mlartifacts/

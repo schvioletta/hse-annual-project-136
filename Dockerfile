@@ -17,6 +17,8 @@ RUN uv sync --frozen --no-default-groups --no-install-project
 COPY README.md alembic.ini ./
 COPY migrations ./migrations
 COPY src ./src
+# обученная модель; файл создаёт scripts/train_model.py
+COPY models ./models
 RUN uv sync --frozen --no-default-groups
 
 RUN useradd --create-home --uid 1000 app

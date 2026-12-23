@@ -5,6 +5,7 @@ def route(db: DbSession, user: CurrentUser, predictor: ModelDep, settings: Setti
 
 from collections.abc import Iterator
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends
@@ -16,7 +17,7 @@ from service.config import get_settings
 from service.db import users
 from service.db.models import User
 from service.db.session import get_session_factory
-from service.services.predictor import NaivePredictor
+from service.services.lasso import load_predictor
 from service.services.predictor import Predictor
 
 # адрес входа для кнопки Authorize в Swagger; сам маршрут в блоке авторизации
@@ -30,13 +31,19 @@ def get_db() -> Iterator[Session]:
         yield session
 
 
-@lru_cache
-def get_predictor() -> Predictor:
-    # блок прогноза: здесь загрузить модель из get_settings().model_path
-    return NaivePredictor()
-
-
 SettingsDep = Annotated[Settings, Depends(get_settings)]
+
+
+@lru_cache
+def _load_model(path: Path | None) -> Predictor:
+    return load_predictor(path)
+
+
+def get_predictor(settings: SettingsDep) -> Predictor:
+    # модель из MODEL_PATH; без него работает заглушка (цена сутки назад)
+    return _load_model(settings.model_path)
+
+
 DbSession = Annotated[Session, Depends(get_db)]
 ModelDep = Annotated[Predictor, Depends(get_predictor)]
 
