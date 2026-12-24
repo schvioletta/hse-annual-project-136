@@ -27,7 +27,7 @@ secrets/
 credentials*.json
 token*.json
 
-# ---- Данные: в git только пустые папки с .gitkeep (см. блок в конце файла) ----
+# ---- Данные (см. также блок в конце файла) ----
 *.csv
 *.parquet
 *.feather
@@ -77,4 +77,3 @@ data/**
 !data/**/README.md
 *.xlsx
 *.xls
-*.json.gz

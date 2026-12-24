@@ -1,9 +1,6 @@
-"""Тесты маршрутов /auth/register, /auth/login и /auth/me.
+"""Тесты /auth/register, /auth/login и /auth/me.
 
-Все тесты идут через настоящий путь: регистрация пишет в ту же SQLite-базу,
-что и тестовый клиент, логин выписывает реальный JWT с тестовым секретом,
-/auth/me проверяет его через настоящий get_current_user. Подмены зависимостей
-здесь не нужны — так тестируется именно код авторизации, а не заглушки.
+Токены настоящие, зависимости не подменяются.
 """
 
 import pytest
@@ -27,7 +24,7 @@ def test_register_created(client: TestClient) -> None:
 
 
 def test_register_duplicate_username(client: TestClient) -> None:
-    """Повторная регистрация с тем же именем — 400."""
+    """Повторная регистрация с тем же именем: 400."""
     client.post("/auth/register", json=GOOD_CREDENTIALS)
     response = client.post("/auth/register", json=GOOD_CREDENTIALS)
     assert response.status_code == 400
@@ -44,7 +41,7 @@ def test_register_parallel_same_username(
 
 
 def test_register_validation(client: TestClient) -> None:
-    """Слишком короткие имя и пароль отвергает схема UserCreate — 422."""
+    """Слишком короткие имя и пароль отвергает схема UserCreate: 422."""
     response = client.post("/auth/register", json={"username": "a", "password": "1"})
     assert response.status_code == 422
 
@@ -63,14 +60,14 @@ def test_login_success(client: TestClient) -> None:
 
 
 def test_login_wrong_password(client: TestClient) -> None:
-    """Существующее имя, неверный пароль — 401, а не 400/500."""
+    """Существующее имя, неверный пароль: 401."""
     client.post("/auth/register", json=GOOD_CREDENTIALS)
     response = client.post("/auth/login", data={"username": "alice", "password": "wrong-password"})
     assert response.status_code == 401
 
 
 def test_login_unknown_user(client: TestClient) -> None:
-    """Несуществующее имя — тот же 401, что и при неверном пароле."""
+    """Несуществующее имя: тот же 401, что и при неверном пароле."""
     response = client.post(
         "/auth/login", data={"username": "nobody", "password": "strong-pass-123"}
     )
@@ -94,17 +91,13 @@ def test_me_without_token(client: TestClient) -> None:
 
 
 def test_me_with_invalid_token(client: TestClient) -> None:
-    """Мусор вместо токена — 401: decode_access_token вернул None."""
+    """Мусор вместо токена: 401."""
     response = client.get("/auth/me", headers={"Authorization": "Bearer not-a-token"})
     assert response.status_code == 401
 
 
 def test_created_user_in_db(client: TestClient, db_session: Session) -> None:
-    """Регистрация реально пишет пользователя в базу с настоящим хешем.
-
-    Argon2-хеши начинаются с "$" — проверяем, что в базе не лежит
-    пароль в открытом виде.
-    """
+    """В базу пишется хеш Argon2 (начинается с "$"), а не пароль в открытом виде."""
     client.post("/auth/register", json=GOOD_CREDENTIALS)
     user = users.get_by_username(db_session, "alice")
     assert user is not None

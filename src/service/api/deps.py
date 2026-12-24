@@ -28,11 +28,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 
 def get_db() -> Iterator[Session]:
-    """Сессия базы на время запроса.
-
-    Session как менеджер контекста: закрывается сама после ответа,
-    включая случай исключения в середине обработки.
-    """
+    """Сессия базы на время запроса, закрывается после ответа."""
     with get_session_factory()() as session:
         yield session
 
@@ -42,10 +38,7 @@ SettingsDep = Annotated[Settings, Depends(get_settings)]
 
 @lru_cache
 def _load_model(path: Path | None) -> Predictor:
-    """Загружает модель из файла не чаще одного раза на путь (lru_cache).
-
-    Если path не задан, load_predictor возвращает заглушку.
-    """
+    """Модель загружается один раз на путь. Без пути load_predictor возвращает заглушку."""
     return load_predictor(path)
 
 
@@ -67,18 +60,15 @@ def get_current_user(
 
     Без заголовка oauth2_scheme сам отвечает 401.
     """
-    # Первый фильтр: токен подписан нами, не просрочен и разборчив
+    # подпись и срок токена
     username = decode_access_token(token, settings)
     if username is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Недействительный токен",
-            # WWW-Authenticate обязателен по стандарту OAuth2 для ответов 401
             headers={"WWW-Authenticate": "Bearer"},
         )
-    # Второй фильтр: пользователь существует и активен. Он ловит случай,
-    # когда учётку удалили или отключили после выдачи токена — токен ещё
-    # подписан нами, но ходить с ним уже нельзя
+    # пользователя могли удалить или отключить уже после выдачи токена
     user = users.get_by_username(db, username)
     if user is None or not user.is_active:
         raise HTTPException(
