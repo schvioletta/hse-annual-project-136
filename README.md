@@ -117,7 +117,18 @@ curl -X POST http://localhost:8000/forward \
     }],
     "price_history": [
       {"timestamp": "2027-01-08T00:00:00+01:00", "price_eur_mwh": 95.0},
-      {"timestamp": "2027-01-14T00:00:00+01:00", "price_eur_mwh": 91.5}
+      {"timestamp": "2027-01-13T01:00:00+01:00", "price_eur_mwh": 84.0}, {"timestamp": "2027-01-13T02:00:00+01:00", "price_eur_mwh": 80.5},
+      {"timestamp": "2027-01-13T03:00:00+01:00", "price_eur_mwh": 78.0}, {"timestamp": "2027-01-13T04:00:00+01:00", "price_eur_mwh": 77.5},
+      {"timestamp": "2027-01-13T05:00:00+01:00", "price_eur_mwh": 82.0}, {"timestamp": "2027-01-13T06:00:00+01:00", "price_eur_mwh": 96.5},
+      {"timestamp": "2027-01-13T07:00:00+01:00", "price_eur_mwh": 118.0}, {"timestamp": "2027-01-13T08:00:00+01:00", "price_eur_mwh": 131.5},
+      {"timestamp": "2027-01-13T09:00:00+01:00", "price_eur_mwh": 127.0}, {"timestamp": "2027-01-13T10:00:00+01:00", "price_eur_mwh": 115.5},
+      {"timestamp": "2027-01-13T11:00:00+01:00", "price_eur_mwh": 108.0}, {"timestamp": "2027-01-13T12:00:00+01:00", "price_eur_mwh": 104.5},
+      {"timestamp": "2027-01-13T13:00:00+01:00", "price_eur_mwh": 101.0}, {"timestamp": "2027-01-13T14:00:00+01:00", "price_eur_mwh": 103.5},
+      {"timestamp": "2027-01-13T15:00:00+01:00", "price_eur_mwh": 109.0}, {"timestamp": "2027-01-13T16:00:00+01:00", "price_eur_mwh": 121.5},
+      {"timestamp": "2027-01-13T17:00:00+01:00", "price_eur_mwh": 138.0}, {"timestamp": "2027-01-13T18:00:00+01:00", "price_eur_mwh": 146.5},
+      {"timestamp": "2027-01-13T19:00:00+01:00", "price_eur_mwh": 142.0}, {"timestamp": "2027-01-13T20:00:00+01:00", "price_eur_mwh": 129.5},
+      {"timestamp": "2027-01-13T21:00:00+01:00", "price_eur_mwh": 116.0}, {"timestamp": "2027-01-13T22:00:00+01:00", "price_eur_mwh": 107.5},
+      {"timestamp": "2027-01-13T23:00:00+01:00", "price_eur_mwh": 99.0}, {"timestamp": "2027-01-14T00:00:00+01:00", "price_eur_mwh": 91.5}
     ]
   }'
 ```
