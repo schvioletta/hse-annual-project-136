@@ -1,12 +1,9 @@
-"""Маршруты авторизации.
+"""Маршруты авторизации: регистрация, вход, текущий пользователь.
 
-Готов только /auth/me как пример закрытого маршрута: достаточно параметра
-user: CurrentUser, и без токена маршрут отвечает 401.
-
-Блок авторизации добавляет сюда:
   POST /auth/register  JSON {username, password} -> 201 и UserRead; занятое имя -> 400
   POST /auth/login     форма OAuth2PasswordRequestForm -> {access_token, token_type: "bearer"};
                        неверная пара -> 401
+  GET /auth/me         пользователь из токена; без токена или с неверным -> 401
 Схемы запросов и ответов в schemas/auth.py, хеш и токен в services/security.py,
 запросы к базе в db/users.py. В маршруте только разбор запроса и коды ответа.
 """
@@ -34,7 +31,11 @@ from service.services.security import verify_password
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.get("/me", summary="Текущий пользователь")
+@router.get(
+    "/me",
+    summary="Текущий пользователь",
+    responses={status.HTTP_401_UNAUTHORIZED: {"description": "Нет токена или он неверный"}},
+)
 def me(user: CurrentUser) -> UserRead:
     """Возвращает пользователя из токена.
 
@@ -45,7 +46,12 @@ def me(user: CurrentUser) -> UserRead:
     return UserRead.model_validate(user)
 
 
-@router.post("/register", status_code=status.HTTP_201_CREATED, summary="Регистрация")
+@router.post(
+    "/register",
+    status_code=status.HTTP_201_CREATED,
+    summary="Регистрация",
+    responses={status.HTTP_400_BAD_REQUEST: {"description": "Имя пользователя уже занято"}},
+)
 def register(data: UserCreate, db: DbSession) -> UserRead:
     """Создаёт пользователя с хешированным паролем.
 
@@ -56,17 +62,22 @@ def register(data: UserCreate, db: DbSession) -> UserRead:
     Валидация длин уже сделана схемой UserCreate: сюда попадают только
     корректные по форме данные.
     """
+    taken = HTTPException(status.HTTP_400_BAD_REQUEST, detail="Имя пользователя уже занято")
     if users.get_by_username(db, data.username) is not None:
-        # 400, а не 409: поведение задано докстрингом маршрута в каркасе
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Имя пользователя уже занято",
-        )
-    user = users.create(db, data.username, hashed_password=hash_password(data.password))
+        raise taken
+    try:
+        user = users.create(db, data.username, hashed_password=hash_password(data.password))
+    except users.UsernameTakenError as exc:
+        # имя занял параллельный запрос уже после проверки выше
+        raise taken from exc
     return UserRead.model_validate(user)
 
 
-@router.post("/login", summary="Логин (OAuth2)")
+@router.post(
+    "/login",
+    summary="Логин (OAuth2)",
+    responses={status.HTTP_401_UNAUTHORIZED: {"description": "Неверное имя или пароль"}},
+)
 def login(
     # Annotated[..., Depends()] — каноничная запись Form-зависимости в FastAPI:
     # форма username/password из стандарта OAuth2. Именно эта форма нужна кнопке

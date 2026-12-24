@@ -6,6 +6,7 @@
 здесь не нужны — так тестируется именно код авторизации, а не заглушки.
 """
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -28,6 +29,16 @@ def test_register_created(client: TestClient) -> None:
 def test_register_duplicate_username(client: TestClient) -> None:
     """Повторная регистрация с тем же именем — 400."""
     client.post("/auth/register", json=GOOD_CREDENTIALS)
+    response = client.post("/auth/register", json=GOOD_CREDENTIALS)
+    assert response.status_code == 400
+
+
+def test_register_parallel_same_username(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Имя заняли между проверкой и записью: 400 от уникального индекса, а не 500."""
+    client.post("/auth/register", json=GOOD_CREDENTIALS)
+    monkeypatch.setattr(users, "get_by_username", lambda db, username: None)
     response = client.post("/auth/register", json=GOOD_CREDENTIALS)
     assert response.status_code == 400
 
