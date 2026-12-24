@@ -26,8 +26,6 @@ from service.services.security import decode_access_token
 # адрес входа для кнопки Authorize в Swagger; сам маршрут в блоке авторизации
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
-STUB_USERNAME = "stub"
-
 
 def get_db() -> Iterator[Session]:
     """Сессия базы на время запроса.

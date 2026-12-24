@@ -100,14 +100,41 @@ uv run alembic upgrade head
 uv run uvicorn service.main:app --reload
 ```
 
+### Авторизация
+
+Все маршруты, кроме `/info`, `/health`, `/auth/register` и `/auth/login`, закрыты токеном.
+
+```bash
+# регистрация: JSON, имя от 3 до 32 символов, пароль от 8 до 128
+curl -X POST http://localhost:8000/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"username": "demo", "password": "demo-password"}'
+
+# вход: данные формы, не JSON
+curl -X POST http://localhost:8000/auth/login \
+  -d "username=demo" -d "password=demo-password"
+```
+
+Вход возвращает `{"access_token": "...", "token_type": "bearer"}`. Значение `access_token` сохранить
+в переменную, её используют все примеры ниже:
+
+```bash
+TOKEN="сюда значение access_token"
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8000/auth/me
+```
+
+В Swagger токен вручную не нужен: кнопка Authorize, имя и пароль. Токен живёт
+`ACCESS_TOKEN_EXPIRE_MINUTES` минут (по умолчанию 60), потом нужно войти заново.
+Ошибки: 400 если имя занято, 401 при неверной паре или токене, 422 при нарушении схемы.
+
 ### Формат POST /forward
 
-Нужен токен: `Authorization: Bearer <токен>`. Клиент присылает прогнозные факторы на часы
+Нужен токен (см. «Авторизация»). Клиент присылает прогнозные факторы на часы
 следующих суток и историю цены; календарь и лаги сервис считает сам.
 
 ```bash
 curl -X POST http://localhost:8000/forward \
-  -H "Authorization: Bearer <токен>" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{
     "points": [{
       "timestamp": "2027-01-15T00:00:00+01:00",
@@ -177,11 +204,11 @@ uv run python scripts/train_model.py        # создаёт models/model.joblib
 Без токена сервис отвечает 401, при неверных параметрах или обратном порядке дат — 422.
 
 ```bash
-curl -H "Authorization: Bearer <токен>" \
+curl -H "Authorization: Bearer $TOKEN" \
   "http://localhost:8000/history?model_name=lasso_features&limit=10&offset=0"
-curl -H "Authorization: Bearer <токен>" "http://localhost:8000/stats?model_name=lasso_features"
-curl -H "Authorization: Bearer <токен>" "http://localhost:8000/history?date_to=2026-01-01"
-curl -X DELETE -H "Authorization: Bearer <токен>" "http://localhost:8000/history?date_to=2026-01-01"
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/stats?model_name=lasso_features"
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/history?date_to=2026-01-01"
+curl -X DELETE -H "Authorization: Bearer $TOKEN" "http://localhost:8000/history?date_to=2026-01-01"
 ```
 
 ### Таблицы
@@ -224,9 +251,6 @@ curl -X DELETE -H "Authorization: Bearer <токен>" "http://localhost:8000/hi
   форматы в `schemas/`. Новый роутер подключается в `main.py`.
 - Зависимости брать готовые из `api/deps.py`: `DbSession`, `CurrentUser`, `ModelDep`, `SettingsDep`.
   Закрытый маршрут это параметр `user: CurrentUser`, пример в `api/auth.py`.
-- Пока авторизация не готова, `get_current_user` это временная заглушка: любой токен даёт пользователя `stub`.
-  В curl достаточно заголовка `Authorization: Bearer x`; кнопка Authorize в Swagger заработает,
-  когда появится `POST /auth/login`. Заглушку заменяет блок авторизации; в итоговый PR в `main` она в таком виде не идёт.
 - Изменили `db/models.py`: нужна миграция.
   `uv run alembic revision --autogenerate -m "что изменилось"`, файл из `migrations/versions` закоммитить.
 - Секреты только в `.env`. Новую переменную добавить в `config.py` и в `.env.example` (без настоящего значения).

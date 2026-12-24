@@ -18,7 +18,6 @@ from fastapi import Depends
 from fastapi import HTTPException
 from fastapi import status
 from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy.orm import Session
 
 from service.api.deps import CurrentUser
 from service.api.deps import DbSession
@@ -82,9 +81,8 @@ def login(
     об ошибке не подсказывает переборщику, существует ли такое имя вообще.
     """
     user = users.get_by_username(db, form.username)
-    # verify_password вызывается и при user is None (сравнение с None через
-    # короткое замыкание or вернёт False) — время ответа почти не различается
-    # для существующего и несуществующего имени
+    # при user is None пароль не проверяется, поэтому ответ приходит быстрее,
+    # чем при неверном пароле; код и текст ошибки одинаковые
     if user is None or not verify_password(form.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

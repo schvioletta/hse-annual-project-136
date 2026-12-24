@@ -60,7 +60,9 @@ def test_login_wrong_password(client: TestClient) -> None:
 
 def test_login_unknown_user(client: TestClient) -> None:
     """Несуществующее имя — тот же 401, что и при неверном пароле."""
-    response = client.post("/auth/login", data={"username": "nobody", "password": "strong-pass-123"})
+    response = client.post(
+        "/auth/login", data={"username": "nobody", "password": "strong-pass-123"}
+    )
     assert response.status_code == 401
 
 
