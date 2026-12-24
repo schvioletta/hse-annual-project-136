@@ -27,7 +27,7 @@ secrets/
 credentials*.json
 token*.json
 
-# ---- Данные: в git только пустые папки с .gitkeep (см. блок в конце файла) ----
+# ---- Данные (см. также блок в конце файла) ----
 *.csv
 *.parquet
 *.feather
@@ -41,16 +41,22 @@ token*.json
 *.gz
 
 # ---- Модели и эксперименты ----
-models/
+models/*
 *.pt
 *.pth
 *.cbm
 *.joblib
+# модель сервиса (Lasso: только коэффициенты и средние, строк данных нет)
+!models/model.joblib
 *.onnx
 mlruns/
 mlartifacts/
 wandb/
 lightning_logs/
+
+# ---- Локальная база сервиса ----
+*.db
+*.sqlite3
 
 # ---- Jupyter ----
 .ipynb_checkpoints/
@@ -71,4 +77,3 @@ data/**
 !data/**/README.md
 *.xlsx
 *.xls
-*.json.gz

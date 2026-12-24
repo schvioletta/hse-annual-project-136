@@ -7,12 +7,17 @@ requires-python = ">=3.12,<3.14"
 dependencies = [
     "pandas>=2.2,<3",
     "numpy>=1.26",
-    "matplotlib>=3.8",
-    "seaborn>=0.13",
-    "statsmodels>=0.14",
     "holidays>=0.50",
-    "jupyter>=1.0",
     "scikit-learn>=1.9.1",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy>=2.0",
+    "alembic>=1.13",
+    "psycopg[binary]>=3.2",
+    "pydantic-settings>=2.4",
+    "pyjwt>=2.9",
+    "pwdlib[argon2]>=0.2",
+    "python-multipart>=0.0.9",
 ]
 
 [dependency-groups]
@@ -20,23 +25,47 @@ dev = [
     "pytest>=8.0",
     "ruff>=0.6",
     "pre-commit>=3.7",
+    "mypy>=1.11",
+    "httpx>=0.27",
 ]
+# ноутбуки и графики; в образ сервиса не ставятся
+research = [
+    "matplotlib>=3.8",
+    "seaborn>=0.13",
+    "statsmodels>=0.14",
+    "jupyter>=1.0",
+]
+
+[tool.uv]
+default-groups = ["dev", "research"]
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/dayahead"]
+packages = ["src/dayahead", "src/service"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
 
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+# основа ЧП3 (pandas, sklearn) без аннотаций, проверяем только сервис
+files = ["src/service", "tests/service", "migrations"]
+
+[[tool.mypy.overrides]]
+# у этих библиотек нет типов
+module = ["sklearn.*", "joblib.*", "pandas.*"]
+ignore_missing_imports = true
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["eda", "notebooks", "ml"]
+extend-exclude = ["eda", "ml"]
 # чтобы pre-commit, передающий файлы явно, тоже уважал exclude
 force-exclude = true
 

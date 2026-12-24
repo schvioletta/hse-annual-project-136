@@ -1,0 +1,11 @@
+# в образ идут только pyproject.toml, uv.lock, README.md, alembic.ini, migrations/, src/, models/ (см. Dockerfile)
+.git
+.venv
+.env
+.env.*
+
+# данные приватные: не отправляются Docker даже при сборке
+data
+*.csv
+*.parquet
+*.xlsx
