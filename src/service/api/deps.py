@@ -23,7 +23,7 @@ from service.services.lasso import load_predictor
 from service.services.predictor import Predictor
 from service.services.security import decode_access_token
 
-# адрес входа для кнопки Authorize в Swagger; сам маршрут в блоке авторизации
+# адрес входа для кнопки Authorize в Swagger; сам маршрут в api/auth.py
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 

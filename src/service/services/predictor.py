@@ -1,7 +1,7 @@
-"""Интерфейс модели для /forward и временная заглушка.
+"""Интерфейс модели для /forward и запасной вариант без файла модели.
 
-Настоящая модель: класс с теми же полями и методом predict,
-подключается в api/deps.py:get_predictor. Остальной код менять не нужно.
+Основная модель в services/lasso.py. Если MODEL_PATH не задан, работает NaivePredictor.
+Новая модель: класс с теми же полями и методом predict, подключается в api/deps.py:get_predictor.
 """
 
 from collections.abc import Sequence

@@ -42,8 +42,9 @@
         | KNN | Виолетта Щеблыкина | [01_knn.ipynb](ml/01_knn.ipynb) |
         | Линейные модели | Михаил Писмаров | [Pismarov_linear_models_2.ipynb](ml/Pismarov_linear_models_2.ipynb) |
         | Признаки | Владислав Велем | [03_features.ipynb](ml/03_features.ipynb) |
-- [ ] **Чекпоинт 4. ML-сервис** (Дедлайн: 20 декабря 23:59)
+- [x] **Чекпоинт 4. ML-сервис** (Дедлайн: 24 декабря 23:59)
     *   Реализуем сервис на FastAPI, который принимает данные и возвращает прогноз цены.
+    *   Результат: код в [src/service](src/service), запуск и примеры в разделе [«Сервис»](#сервис-чекпоинт-4).
 
         *Данный чекпойнт также является домашним заданием по дисциплине “Инструменты разработки”.*
 - [ ] **Промежуточная защита проекта** (Ориентировочно: 10-15 января)
@@ -233,19 +234,18 @@ curl -X DELETE -H "Authorization: Bearer $TOKEN" "http://localhost:8000/history?
 
 Входные данные запроса в базу не пишем. Меняем колонки только по договорённости обоих блоков.
 
-### Для команды: где чей блок
-
-Общая ветка `feature/cp4-service`. Свой блок делаем в ветке от неё (`feature/cp4-forward`,
-`feature/cp4-history`, `feature/cp4-auth`), PR открываем в `feature/cp4-service`, не в `main`.
+### Кто что сделал
 
 | Блок | Автор | Файлы |
 |---|---|---|
 | Каркас, `/info`, `/health`, таблица `users`, Docker, сборка | Михаил Николаев | `main.py`, `config.py`, `api/deps.py`, `api/system.py`, `db/base.py`, `db/session.py`, `migrations/env.py` |
-| Прогноз: модель из ЧП3, `POST /forward`, запись в базу | Виолетта Щеблыкина | новый `api/forward.py`; свой класс рядом с `services/predictor.py`, одна строка в `get_predictor` (`api/deps.py`); запись через функцию из `db/predictions.py`; файл модели добавить в `Dockerfile` (`COPY`), иначе его не будет в образе |
+| Прогноз: модель из ЧП3, `POST /forward`, запись в базу | Виолетта Щеблыкина | `api/forward.py`, `services/forward.py`, `services/lasso.py`, `create` в `db/predictions.py`, миграция `0002`; обучение: `src/dayahead/model.py`, `scripts/train_model.py` |
 | История и статистика (`GET /history` с фильтрами и пагинацией, `GET /stats`, `DELETE /history`) | Владислав Велем | `api/history.py`, `schemas/history.py`, `services/history.py`, запросы к таблице `predictions` в `db/predictions.py` |
-| Авторизация: регистрация, вход, JWT | Михаил Писмаров | `services/security.py`, `api/auth.py`, `schemas/auth.py`, `db/users.py`, тело `get_current_user` в `api/deps.py` |
+| Авторизация: регистрация, вход, JWT | Михаил Писмаров | `services/security.py`, `api/auth.py`, `schemas/auth.py`, `get_current_user` в `api/deps.py` |
 
-Пути указаны от `src/service`. Правила:
+Пути без папки указаны от `src/service`.
+
+### Как устроен код
 
 - Слои: маршрут в `api/` разбирает запрос и выбирает код ответа, логика в `services/`, запросы к базе в `db/`,
   форматы в `schemas/`. Новый роутер подключается в `main.py`.
@@ -266,16 +266,14 @@ uv run mypy
 
 Фикстуры в `tests/service/conftest.py`: `client` (без токена), `auth_client` (с пользователем),
 `db_session` (тестовая база SQLite), `user`. Postgres и Docker для тестов не нужны.
-Каждый блок пишет тесты на свои маршруты в своём файле `tests/service/test_<блок>.py`.
+Тесты каждого блока лежат в своём файле `tests/service/test_<блок>.py`:
 
-Тесты по требованиям ЧП4 (pytest + TestClient):
-
-| Блок | Обязательные тесты |
+| Блок | Что проверяют тесты |
 |---|---|
-| Каркас | `GET /info`, `GET /health`, миграции совпадают с моделями (готово) |
+| Каркас | `GET /info`, `GET /health`, миграции совпадают с моделями |
 | Прогноз | 422 на неверный запрос `/forward`; основной сценарий: прогноз вернулся и записан в базу |
-| Авторизация | 401 без токена и с неверным токеном; регистрация и вход |
-| История | `/history` с фильтрами и пагинацией, `/stats`; `DELETE /history` без токена 401, с токеном удаляет записи |
+| Авторизация | 401 без токена и с неверным токеном; регистрация и вход; занятое имя 400 |
+| История | `/history` с фильтрами и пагинацией, `/stats`; `DELETE /history` без токена 401, с токеном удаляет записи; чужая история недоступна |
 
 ---
 *Проект выполняется в рамках учебного курса магистратуры НИУ ВШЭ.*
